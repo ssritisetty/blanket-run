@@ -97,7 +97,7 @@ export default function Dashboard({ data }: DashboardProps) {
 
         <div className="kpi-card">
           <div className="kpi-label">Unmet Needs</div>
-          <div className="kpi-value" style={{ color: totalUnmet > 0 ? '#b45309' : '#0f5c4d' }}>
+          <div className="kpi-value" style={{ color: totalUnmet > 0 ? '#fb923c' : '#34d399' }}>
             {totalUnmet}
           </div>
           <div className="kpi-sub">
