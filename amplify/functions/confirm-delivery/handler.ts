@@ -63,7 +63,7 @@ export const handler = async (
   if (!delivery) {
     return { ok: false, code: 'NOT_FOUND', message: 'Delivery record not found.' };
   }
-  if (delivery.volunteerId !== volunteerId) {
+  if (delivery.volunteerId !== volunteerId && !delivery.volunteerId.startsWith(`${volunteerId}#`)) {
     return {
       ok: false,
       code: 'FORBIDDEN',
@@ -155,7 +155,7 @@ export const handler = async (
                 : 'SET #status = :delivered, shelterId = :sid, deliveredAt = :now, updatedAt = :now',
               ExpressionAttributeNames: { '#status': 'status' },
               ExpressionAttributeValues: {
-                ':vid': volunteerId,
+                ':vid': delivery.volunteerId,
                 ':claimed': 'CLAIMED',
                 ':pickedUp': 'PICKED_UP',
                 ':delivered': 'DELIVERED',

@@ -143,8 +143,8 @@ export const handler = async (
       }),
     );
 
-    // Poll Amazon Transcribe up to ~30 seconds
-    for (let attempt = 0; attempt < 15; attempt += 1) {
+    // Poll Amazon Transcribe up to ~24 seconds (stays inside AppSync 30s resolver limit)
+    for (let attempt = 0; attempt < 12; attempt += 1) {
       await sleep(2000);
       const statusRes = await transcribe.send(
         new GetTranscriptionJobCommand({ TranscriptionJobName: jobName }),

@@ -1,3 +1,4 @@
+import { CollisionProofPanel } from '../components/CollisionProofPanel';
 import { LiveMap } from '../components/LiveMap';
 import { ProofPhotoThumbnail } from '../components/ProofPhotoThumbnail';
 import type { BlanketRunDataState } from '../lib/useBlanketRunData';
@@ -66,6 +67,13 @@ export default function Dashboard({ data }: DashboardProps) {
 
   return (
     <div>
+      {data.lastLiveEvent?.ok && (
+        <div className="banner info">
+          <strong>Live AppSync Event ({data.lastLiveEvent.code}):</strong>{' '}
+          {data.lastLiveEvent.message}
+        </div>
+      )}
+
       <section className="kpi-grid" aria-label="Inventory totals">
         <div className="kpi-card">
           <div className="kpi-label">Collected</div>
@@ -249,6 +257,8 @@ export default function Dashboard({ data }: DashboardProps) {
           )}
         </section>
       </div>
+
+      <CollisionProofPanel data={data} nightTemps={nightTemps} />
     </div>
   );
 }

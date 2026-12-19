@@ -185,40 +185,44 @@ export function WinterScene({ compact = false }: WinterSceneProps) {
         </g>
 
         {/* Caring Volunteer bending gently forward to tuck in the blanket */}
-        <g transform="translate(382, 152)" className="ws-volunteer-lean">
-          {/* Legs / Boots */}
-          <path d="M24 72 L18 106 M36 72 L40 106" stroke="#1e293b" strokeWidth="9" strokeLinecap="round" />
-          <ellipse cx="15" cy="107" rx="8" ry="4" fill="#0f172a" />
-          <ellipse cx="42" cy="107" rx="8" ry="4" fill="#0f172a" />
-          {/* Warm Parka Jacket */}
-          <path
-            d="M14 34 C14 25, 44 25, 46 36 L48 76 L14 76 Z"
-            fill="#0d9488"
-          />
-          {/* Scarf */}
-          <path d="M18 32 Q30 38 42 32 L40 42 Q28 46 18 40 Z" fill="#f59e0b" />
-          {/* Head & Winter Cap */}
-          <circle cx="28" cy="19" r="11" fill="#fde68a" />
-          <path d="M17 17 C18 5, 39 5, 40 17 Z" fill="#f59e0b" />
-          <circle cx="29" cy="6" r="3.5" fill="#fef3c7" />
-          {/* Reaching Caring Arm */}
-          <path
-            d="M22 39 Q4 48 -14 58"
-            stroke="#0f766e"
-            strokeWidth="8.5"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <circle cx="-15" cy="58" r="4.5" fill="#fde68a" />
+        <g transform="translate(382, 152)">
+          <g className="ws-volunteer-lean">
+            {/* Legs / Boots */}
+            <path d="M24 72 L18 106 M36 72 L40 106" stroke="#1e293b" strokeWidth="9" strokeLinecap="round" />
+            <ellipse cx="15" cy="107" rx="8" ry="4" fill="#0f172a" />
+            <ellipse cx="42" cy="107" rx="8" ry="4" fill="#0f172a" />
+            {/* Warm Parka Jacket */}
+            <path
+              d="M14 34 C14 25, 44 25, 46 36 L48 76 L14 76 Z"
+              fill="#0d9488"
+            />
+            {/* Scarf */}
+            <path d="M18 32 Q30 38 42 32 L40 42 Q28 46 18 40 Z" fill="#f59e0b" />
+            {/* Head & Winter Cap */}
+            <circle cx="28" cy="19" r="11" fill="#fde68a" />
+            <path d="M17 17 C18 5, 39 5, 40 17 Z" fill="#f59e0b" />
+            <circle cx="29" cy="6" r="3.5" fill="#fef3c7" />
+            {/* Reaching Caring Arm */}
+            <path
+              d="M22 39 Q4 48 -14 58"
+              stroke="#0f766e"
+              strokeWidth="8.5"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <circle cx="-15" cy="58" r="4.5" fill="#fde68a" />
+          </g>
         </g>
 
         {/* Floating Heart & Warmth Sparkles */}
-        <g className="ws-heart-float" transform="translate(352, 174)">
-          <path
-            d="M0 6 C-4 -1, -12 1, -10 8 C-8 13, 0 18, 0 18 C0 18, 8 13, 10 8 C12 1, 4 -1, 0 6 Z"
-            fill="#fb7185"
-            opacity="0.9"
-          />
+        <g transform="translate(352, 174)">
+          <g className="ws-heart-float">
+            <path
+              d="M0 6 C-4 -1, -12 1, -10 8 C-8 13, 0 18, 0 18 C0 18, 8 13, 10 8 C12 1, 4 -1, 0 6 Z"
+              fill="#fb7185"
+              opacity="0.9"
+            />
+          </g>
         </g>
 
         {/* Falling Foreground Snowflakes inside Scene */}

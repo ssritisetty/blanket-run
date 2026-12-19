@@ -213,6 +213,7 @@ async function main() {
     { name: 'Nampally Railway Night Shelter', area: 'Nampally', latitude: 17.3924, longitude: 78.4683 },
     { name: 'Charminar Old City Shelter', area: 'Charminar', latitude: 17.3616, longitude: 78.4747 },
     { name: 'Kukatpally Labour Camp', area: 'Kukatpally', latitude: 17.4849, longitude: 78.4138 },
+    { name: 'Jubilee Hills Rain Shelter', area: 'Jubilee Hills', latitude: 17.4319, longitude: 78.4071 },
   ];
 
   const shelterIds: Record<string, string> = {};
@@ -231,10 +232,14 @@ async function main() {
   const bundlesData = [
     { collectionPointId: pointIds['Ameerpet'], itemType: 'BLANKET', size: 'Single Wool', quantity: 25, status: 'AVAILABLE', version: 1 },
     { collectionPointId: pointIds['Ameerpet'], itemType: 'JACKET', size: 'Adult L', quantity: 15, status: 'AVAILABLE', version: 1 },
+    { collectionPointId: pointIds['Ameerpet'], itemType: 'BLANKET', size: 'Heavy Quilt', quantity: 20, status: 'AVAILABLE', version: 1 },
     { collectionPointId: pointIds['Secunderabad'], itemType: 'BLANKET', size: 'Double Fleece', quantity: 30, status: 'AVAILABLE', version: 1 },
-    { collectionPointId: pointIds['Koti'], itemType: 'BLANKET', size: 'Mixed', quantity: 20, status: 'AVAILABLE', version: 1 },
+    { collectionPointId: pointIds['Secunderabad'], itemType: 'JACKET', size: 'Adult M', quantity: 16, status: 'AVAILABLE', version: 1 },
+    { collectionPointId: pointIds['Koti'], itemType: 'BLANKET', size: 'Mixed Wool', quantity: 20, status: 'AVAILABLE', version: 1 },
     { collectionPointId: pointIds['Koti'], itemType: 'JACKET', size: 'Kids / Youth', quantity: 12, status: 'AVAILABLE', version: 1 },
-    { collectionPointId: pointIds['Madhapur'], itemType: 'JACKET', size: 'Adult M', quantity: 18, status: 'AVAILABLE', version: 1 },
+    { collectionPointId: pointIds['Koti'], itemType: 'BLANKET', size: 'Thermal Fleece', quantity: 18, status: 'AVAILABLE', version: 1 },
+    { collectionPointId: pointIds['Madhapur'], itemType: 'JACKET', size: 'Adult XL', quantity: 18, status: 'AVAILABLE', version: 1 },
+    { collectionPointId: pointIds['Madhapur'], itemType: 'BLANKET', size: 'Double Wool', quantity: 22, status: 'AVAILABLE', version: 1 },
   ];
 
   for (const b of bundlesData) {
@@ -247,9 +252,12 @@ async function main() {
     { shelterId: shelterIds['Begumpet'], itemType: 'BLANKET', quantityNeeded: 30, quantityFulfilled: 0 },
     { shelterId: shelterIds['Begumpet'], itemType: 'JACKET', quantityNeeded: 15, quantityFulfilled: 0 },
     { shelterId: shelterIds['Nampally'], itemType: 'BLANKET', quantityNeeded: 40, quantityFulfilled: 0 },
-    { shelterId: shelterIds['Charminar'], itemType: 'BLANKET', quantityNeeded: 25, quantityFulfilled: 0 },
+    { shelterId: shelterIds['Charminar'], itemType: 'BLANKET', quantityNeeded: 35, quantityFulfilled: 0 },
     { shelterId: shelterIds['Charminar'], itemType: 'JACKET', quantityNeeded: 20, quantityFulfilled: 0 },
-    { shelterId: shelterIds['Kukatpally'], itemType: 'JACKET', quantityNeeded: 20, quantityFulfilled: 0 },
+    { shelterId: shelterIds['Kukatpally'], itemType: 'JACKET', quantityNeeded: 24, quantityFulfilled: 0 },
+    { shelterId: shelterIds['Kukatpally'], itemType: 'BLANKET', quantityNeeded: 20, quantityFulfilled: 0 },
+    { shelterId: shelterIds['Jubilee Hills'], itemType: 'BLANKET', quantityNeeded: 25, quantityFulfilled: 0 },
+    { shelterId: shelterIds['Jubilee Hills'], itemType: 'JACKET', quantityNeeded: 18, quantityFulfilled: 0 },
   ];
 
   for (const n of needsData) {

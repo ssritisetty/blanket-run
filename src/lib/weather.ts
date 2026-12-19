@@ -12,6 +12,7 @@ const FALLBACK_NIGHT_TEMPS: Record<string, number> = {
   koti: 12.9,
   ameerpet: 13.8,
   madhapur: 14.2,
+  'jubilee hills': 12.4,
 };
 
 export function fallbackTempForArea(area: string): number {

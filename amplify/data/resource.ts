@@ -2,6 +2,7 @@ import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { aiIntake } from '../functions/ai-intake/resource';
 import { claimBundle } from '../functions/claim-bundle/resource';
 import { confirmDelivery } from '../functions/confirm-delivery/resource';
+import { demoTools } from '../functions/demo-tools/resource';
 import { expireClaims } from '../functions/expire-claims/resource';
 import { notifyMidroute } from '../functions/notify-midroute/resource';
 import { routePlanner } from '../functions/route-planner/resource';
@@ -130,6 +131,7 @@ const schema = a.schema({
     .arguments({
       bundleId: a.id().required(),
       shelterId: a.id().required(),
+      claimerTag: a.string(),
     })
     .returns(a.ref('WorkflowResult'))
     .authorization((allow) => [allow.authenticated()])
@@ -153,6 +155,35 @@ const schema = a.schema({
     .returns(a.ref('WorkflowResult'))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(updateDelivery)),
+
+  cancelClaim: a
+    .mutation()
+    .arguments({
+      deliveryId: a.id().required(),
+    })
+    .returns(a.ref('WorkflowResult'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(updateDelivery)),
+
+  bootstrapDemo: a
+    .mutation()
+    .arguments({
+      reset: a.boolean(),
+    })
+    .returns(a.ref('WorkflowResult'))
+    .authorization((allow) => [allow.guest(), allow.authenticated()])
+    .handler(a.handler.function(demoTools)),
+
+  simulateMidRouteDrop: a
+    .mutation()
+    .arguments({
+      shelterId: a.id().required(),
+      itemType: a.string().required(),
+      newQuantityNeeded: a.integer().required(),
+    })
+    .returns(a.ref('WorkflowResult'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(demoTools)),
 
   confirmDelivery: a
     .mutation()
@@ -239,9 +270,12 @@ const schema = a.schema({
       a.ref('claimBundle'),
       a.ref('markPickedUp'),
       a.ref('redirectDelivery'),
+      a.ref('cancelClaim'),
       a.ref('confirmDelivery'),
       a.ref('releaseExpiredClaims'),
       a.ref('notifyMidRouteChange'),
+      a.ref('simulateMidRouteDrop'),
+      a.ref('bootstrapDemo'),
     ])
     .handler(a.handler.custom({ entry: './workflowSub.js' }))
     .authorization((allow) => [allow.authenticated()]),

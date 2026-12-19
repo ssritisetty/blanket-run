@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { uploadData } from 'aws-amplify/storage';
 import { client } from '../client';
+import { CollisionProofPanel } from '../components/CollisionProofPanel';
 import { LiveMap } from '../components/LiveMap';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { t, type Lang } from '../lib/i18n';
@@ -24,7 +25,7 @@ function formatCountdown(expiresAt: string | null | undefined, nowMs: number): s
 }
 
 export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
-  const { points, bundles, shelters, needs, deliveries, refresh } = data;
+  const { points, bundles, shelters, needs, deliveries, lastLiveEvent, refresh } = data;
   const [selectedShelters, setSelectedShelters] = useState<Record<string, string>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ kind: 'error' | 'success' | 'info'; text: string } | null>(
@@ -53,7 +54,7 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
     () =>
       deliveries.filter(
         (d) =>
-          d.volunteerId === volunteerId &&
+          (d.volunteerId === volunteerId || d.volunteerId.startsWith(`${volunteerId}#`)) &&
           (d.status === 'CLAIMED' || d.status === 'PICKED_UP'),
       ),
     [deliveries, volunteerId],
@@ -70,7 +71,8 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
     for (const d of deliveries) {
       if (d.status !== 'DELIVERED') continue;
       const qty = bundleMap.get(d.bundleId)?.quantity ?? 0;
-      totals.set(d.volunteerId, (totals.get(d.volunteerId) ?? 0) + qty);
+      const baseId = d.volunteerId.split('#')[0];
+      totals.set(baseId, (totals.get(baseId) ?? 0) + qty);
     }
     const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1]);
     const idx = sorted.findIndex(([id]) => id === volunteerId);
@@ -146,6 +148,29 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
     );
   }
 
+  function handleCancelClaim(delivery: Delivery) {
+    void runWorkflow(`cancel:${delivery.id}`, () =>
+      client.mutations.cancelClaim({ deliveryId: delivery.id }),
+    );
+  }
+
+  function handleSimulateMidRouteDrop(
+    delivery: Delivery,
+    shelterId: string,
+    itemType: string,
+    bundleQuantity: number,
+    fulfilled: number,
+  ) {
+    const droppedNeed = Math.max(fulfilled, Math.max(0, Math.floor(bundleQuantity / 2) - 2));
+    void runWorkflow(`midroute:${delivery.id}`, () =>
+      client.mutations.simulateMidRouteDrop({
+        shelterId,
+        itemType,
+        newQuantityNeeded: droppedNeed,
+      }),
+    );
+  }
+
   async function handleProofUpload(deliveryId: string, file: File | undefined) {
     if (!file) return;
     setBusyKey(`photo:${deliveryId}`);
@@ -194,6 +219,12 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
     <div>
       {banner && <div className={`banner ${banner.kind}`}>{banner.text}</div>}
 
+      {lastLiveEvent?.ok && (
+        <div className="banner info">
+          <strong>Live AppSync Event ({lastLiveEvent.code}):</strong> {lastLiveEvent.message}
+        </div>
+      )}
+
       {qrScanDelivery && (
         <QrScannerModal
           expectedBundleId={qrScanDelivery.bundleId}
@@ -210,8 +241,8 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
         />
       )}
 
-      {/* Live Map + SNS Alerts */}
-      <div className="grid" style={{ marginBottom: 16 }}>
+      {/* Live Map + Compact SNS Alerts & Priority / Route Stack */}
+      <div className="grid map-row" style={{ marginBottom: 16 }}>
         <section className="card">
           <div className="card-head">
             <h2>{t(lang, 'mapTitle')}</h2>
@@ -229,44 +260,44 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
           />
         </section>
 
-        <section className="card">
-          <h2>{t(lang, 'smsAlertsTitle')}</h2>
-          <p className="muted" style={{ marginTop: 4 }}>
-            {t(lang, 'smsAlertsHint')}
-          </p>
-          <form onSubmit={handleSubscribeAlerts} style={{ marginTop: 8 }}>
-            <div className="inline-actions">
-              <select
-                aria-label="Alert channel"
-                value={alertChannel}
-                onChange={(e) => setAlertChannel(e.target.value as 'EMAIL' | 'SMS')}
-                style={{ width: 'auto' }}
-              >
-                <option value="EMAIL">Email</option>
-                <option value="SMS">SMS (+91...)</option>
-              </select>
-              <input
-                value={alertEndpoint}
-                onChange={(e) => setAlertEndpoint(e.target.value)}
-                placeholder={alertChannel === 'SMS' ? '+919876543210' : 'volunteer@example.com'}
-                required
-                style={{ flex: 1 }}
-              />
-              <button type="submit" className="sm" disabled={busyKey === 'sns-sub'}>
-                {t(lang, 'subscribeAlertBtn')}
-              </button>
-            </div>
-          </form>
-
-          {optimizedRoute.stops.length > 0 && (
-            <div className="match-box" style={{ marginTop: 10 }}>
-              <div className="inline-actions" style={{ justifyContent: 'space-between' }}>
-                <strong>{t(lang, 'multiStopTitle')}</strong>
-                <span>
-                  {t(lang, 'totalTrip')}: <strong>{optimizedRoute.totalKm} km</strong>
-                </span>
+        <div className="side-stack">
+          <section className="card">
+            <h2>{t(lang, 'smsAlertsTitle')}</h2>
+            <p className="muted" style={{ marginTop: 4, marginBottom: 10 }}>
+              {t(lang, 'smsAlertsHint')}
+            </p>
+            <form onSubmit={handleSubscribeAlerts} style={{ marginBottom: 0 }}>
+              <div className="inline-actions">
+                <select
+                  aria-label="Alert channel"
+                  value={alertChannel}
+                  onChange={(e) => setAlertChannel(e.target.value as 'EMAIL' | 'SMS')}
+                  style={{ width: 'auto' }}
+                >
+                  <option value="EMAIL">Email (SNS)</option>
+                  <option value="SMS">SMS (+91...)</option>
+                </select>
+                <input
+                  value={alertEndpoint}
+                  onChange={(e) => setAlertEndpoint(e.target.value)}
+                  placeholder={alertChannel === 'SMS' ? '+919876543210' : 'volunteer@example.com'}
+                  required
+                  style={{ flex: 1 }}
+                />
+                <button type="submit" className="sm" disabled={busyKey === 'sns-sub'}>
+                  {t(lang, 'subscribeAlertBtn')}
+                </button>
               </div>
-              <p className="muted" style={{ margin: '2px 0 8px' }}>
+            </form>
+          </section>
+
+          {optimizedRoute.stops.length > 0 ? (
+            <section className="card">
+              <div className="card-head" style={{ marginBottom: 6 }}>
+                <h2>{t(lang, 'multiStopTitle')}</h2>
+                <span className="tag">{optimizedRoute.totalKm} km</span>
+              </div>
+              <p className="muted" style={{ margin: '0 0 10px' }}>
                 {t(lang, 'multiStopDesc')}
               </p>
               <div className="inline-actions">
@@ -278,10 +309,46 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
                   </span>
                 ))}
               </div>
-            </div>
+            </section>
+          ) : (
+            <section className="card">
+              <div className="card-head" style={{ marginBottom: 8 }}>
+                <h2>❄ Coldest Shelters Tonight</h2>
+                <span className="tag COLD">Open-Meteo Live</span>
+              </div>
+              {openNeeds.length === 0 ? (
+                <p className="muted" style={{ margin: 0 }}>
+                  {t(lang, 'allNeedsMet')}
+                </p>
+              ) : (
+                <ul className="list">
+                  {openNeeds.slice(0, 3).map((n) => {
+                    const shelter = shelterMap.get(n.shelterId);
+                    const tempC = nightTemps[n.shelterId];
+                    const rem = Math.max(0, n.quantityNeeded - n.quantityFulfilled);
+                    return (
+                      <li key={n.id} style={{ justifyContent: 'space-between' }}>
+                        <div>
+                          <strong>{shelter?.name ?? 'Shelter'}</strong>
+                          <div className="muted">
+                            Needs {rem} {n.itemType.toLowerCase()}s
+                          </div>
+                        </div>
+                        <span className="tag COLD">
+                          {tempC !== undefined ? `${tempC}°C` : 'Cold'}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
           )}
-        </section>
+        </div>
       </div>
+
+      {/* Live Simultaneous Two-Volunteer Collision Proof */}
+      <CollisionProofPanel data={data} nightTemps={nightTemps} />
 
       {/* Active deliveries */}
       <section className="card">
@@ -344,6 +411,11 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
                         {bundle.itemType === 'BLANKET' ? t(lang, 'blanket') : t(lang, 'jacket')}
                         {bundle.size ? ` (${bundle.size})` : ''}
                       </strong>
+                      {del.volunteerLabel && (
+                        <span className="muted" style={{ marginLeft: 8 }}>
+                          · {del.volunteerLabel}
+                        </span>
+                      )}
                       <div className="muted">
                         {t(lang, 'pickupStep')}: <strong>{origin?.name ?? 'Unknown point'}</strong> (
                         {origin?.area}) → {t(lang, 'deliverStep')}:{' '}
@@ -432,6 +504,14 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
                         >
                           {busyKey === `pickup:${del.id}` ? '…' : t(lang, 'markPickedUp')}
                         </button>
+                        <button
+                          type="button"
+                          className="ghost sm"
+                          disabled={busyKey === `cancel:${del.id}`}
+                          onClick={() => handleCancelClaim(del)}
+                        >
+                          Release Claim
+                        </button>
                       </>
                     ) : (
                       <button
@@ -445,6 +525,27 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
                           : remainingNeed <= 0
                             ? 'Redirect to deliver'
                             : `${t(lang, 'confirmDelivery')} (${Math.min(bundle.quantity, remainingNeed)})`}
+                      </button>
+                    )}
+
+                    {!midRouteChanged && targetShelter && currentNeed && (
+                      <button
+                        type="button"
+                        className="ghost sm"
+                        disabled={busyKey === `midroute:${del.id}`}
+                        onClick={() =>
+                          handleSimulateMidRouteDrop(
+                            del,
+                            targetShelter.id,
+                            bundle.itemType,
+                            bundle.quantity,
+                            currentNeed.quantityFulfilled,
+                          )
+                        }
+                      >
+                        {busyKey === `midroute:${del.id}`
+                          ? 'Lowering need…'
+                          : 'Simulate Mid-Route Need Drop'}
                       </button>
                     )}
 
@@ -579,7 +680,9 @@ export default function Volunteer({ data, volunteerId, lang }: VolunteerProps) {
                     </strong>
                     <span className="muted">{pointMap.get(b.collectionPointId)?.name}</span>
                     <span className={`tag ${b.status}`}>
-                      {b.claimedBy === volunteerId ? 'YOURS · ' : ''}
+                      {b.claimedBy === volunteerId || b.claimedBy?.startsWith(`${volunteerId}#`)
+                        ? 'YOURS · '
+                        : ''}
                       {b.status === 'CLAIMED'
                         ? t(lang, 'statusCLAIMED')
                         : t(lang, 'statusPICKED_UP')}

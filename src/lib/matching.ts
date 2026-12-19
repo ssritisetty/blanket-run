@@ -21,6 +21,7 @@ export const HYDERABAD_AREAS: AreaPreset[] = [
   { area: 'Charminar', latitude: 17.3616, longitude: 78.4747 },
   { area: 'Madhapur', latitude: 17.4483, longitude: 78.3915 },
   { area: 'Kukatpally', latitude: 17.4849, longitude: 78.4138 },
+  { area: 'Jubilee Hills', latitude: 17.4319, longitude: 78.4071 },
 ];
 
 export function findAreaPreset(areaName: string): AreaPreset | undefined {

@@ -7,6 +7,7 @@ import { data } from './data/resource';
 import { aiIntake } from './functions/ai-intake/resource';
 import { claimBundle } from './functions/claim-bundle/resource';
 import { confirmDelivery } from './functions/confirm-delivery/resource';
+import { demoTools } from './functions/demo-tools/resource';
 import { expireClaims } from './functions/expire-claims/resource';
 import { notifyMidroute } from './functions/notify-midroute/resource';
 import { routePlanner } from './functions/route-planner/resource';
@@ -26,10 +27,13 @@ const backend = defineBackend({
   notifyMidroute,
   aiIntake,
   voiceRequest,
+  demoTools,
 });
 
+const collectionPointTable = backend.data.resources.tables['CollectionPoint'];
 const bundleTable = backend.data.resources.tables['Bundle'];
 const deliveryTable = backend.data.resources.tables['Delivery'];
+const shelterTable = backend.data.resources.tables['Shelter'];
 const shelterNeedTable = backend.data.resources.tables['ShelterNeed'];
 
 // DynamoDB permissions & table env vars for workflow Lambdas
@@ -82,6 +86,37 @@ backend.notifyMidroute.addEnvironment('SNS_TOPIC_ARN', alertTopic.topicArn);
 backend.notifyMidroute.resources.lambda.addToRolePolicy(
   new PolicyStatement({
     actions: ['sns:Subscribe', 'sns:Publish'],
+    resources: [alertTopic.topicArn],
+  }),
+);
+
+// Demo bootstrap & mid-route simulation Lambda permissions
+backend.demoTools.addEnvironment('USER_POOL_ID', backend.auth.resources.userPool.userPoolId);
+backend.demoTools.addEnvironment('COLLECTION_POINT_TABLE', collectionPointTable.tableName);
+backend.demoTools.addEnvironment('BUNDLE_TABLE', bundleTable.tableName);
+backend.demoTools.addEnvironment('SHELTER_TABLE', shelterTable.tableName);
+backend.demoTools.addEnvironment('SHELTER_NEED_TABLE', shelterNeedTable.tableName);
+backend.demoTools.addEnvironment('DELIVERY_TABLE', deliveryTable.tableName);
+backend.demoTools.addEnvironment('SNS_TOPIC_ARN', alertTopic.topicArn);
+collectionPointTable.grantReadWriteData(backend.demoTools.resources.lambda);
+bundleTable.grantReadWriteData(backend.demoTools.resources.lambda);
+shelterTable.grantReadWriteData(backend.demoTools.resources.lambda);
+shelterNeedTable.grantReadWriteData(backend.demoTools.resources.lambda);
+deliveryTable.grantReadWriteData(backend.demoTools.resources.lambda);
+backend.demoTools.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: [
+      'cognito-idp:AdminGetUser',
+      'cognito-idp:AdminCreateUser',
+      'cognito-idp:AdminSetUserPassword',
+      'cognito-idp:AdminAddUserToGroup',
+    ],
+    resources: [backend.auth.resources.userPool.userPoolArn],
+  }),
+);
+backend.demoTools.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['sns:Publish'],
     resources: [alertTopic.topicArn],
   }),
 );

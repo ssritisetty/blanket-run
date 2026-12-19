@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchAuthSession } from 'aws-amplify/auth';
 import { useAuthenticator } from '@aws-amplify/ui-react';
+import { client } from './client';
 import { SnowfallCanvas } from './components/SnowfallCanvas';
 import { WinterScene } from './components/WinterScene';
 import { LANG_LABELS, t, type Lang } from './lib/i18n';
@@ -17,7 +18,18 @@ export default function App() {
   const [tab, setTab] = useState<Tab | null>(null);
   const [lang, setLang] = useState<Lang>('en');
   const [snowEnabled, setSnowEnabled] = useState(true);
+  const autoSeededRef = useRef(false);
   const data = useBlanketRunData();
+
+  useEffect(() => {
+    if (!data.loading && data.points.length === 0 && !autoSeededRef.current) {
+      autoSeededRef.current = true;
+      client.mutations
+        .bootstrapDemo({ reset: false })
+        .then(() => data.refresh())
+        .catch(() => undefined);
+    }
+  }, [data]);
 
   useEffect(() => {
     let active = true;

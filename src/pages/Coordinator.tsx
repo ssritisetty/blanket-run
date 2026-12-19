@@ -338,6 +338,23 @@ export default function Coordinator({ data }: CoordinatorProps) {
     }
   }
 
+  async function resetDemoData() {
+    setError('');
+    setNotice('');
+    setBusyId('reset-demo');
+    try {
+      const res = await client.mutations.bootstrapDemo({ reset: true });
+      if (res.errors?.length) {
+        setError(res.errors.map((e) => e.message).join(', '));
+      } else if (res.data) {
+        setNotice(res.data.message);
+        await refresh();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const pointName = (id: string) => points.find((p) => p.id === id)?.name ?? 'Unknown point';
   const shelterName = (id: string) => shelters.find((s) => s.id === id)?.name ?? 'Unknown shelter';
 
@@ -360,14 +377,24 @@ export default function Coordinator({ data }: CoordinatorProps) {
               Lowering a shelter need alerts mid-route volunteers live in-app and via Amazon SNS (SMS/Email).
             </p>
           </div>
-          <button
-            type="button"
-            className="ghost sm"
-            onClick={sweepExpired}
-            disabled={busyId === 'sweep'}
-          >
-            {busyId === 'sweep' ? 'Sweeping…' : 'Sweep expired claims (30m)'}
-          </button>
+          <div className="inline-actions">
+            <button
+              type="button"
+              className="ghost sm"
+              onClick={() => void resetDemoData()}
+              disabled={busyId === 'reset-demo'}
+            >
+              {busyId === 'reset-demo' ? 'Resetting…' : 'Reset Hyderabad Sample Data'}
+            </button>
+            <button
+              type="button"
+              className="ghost sm"
+              onClick={sweepExpired}
+              disabled={busyId === 'sweep'}
+            >
+              {busyId === 'sweep' ? 'Sweeping…' : 'Sweep expired claims (30m)'}
+            </button>
+          </div>
         </div>
       </div>
 

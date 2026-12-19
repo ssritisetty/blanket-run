@@ -1,5 +1,5 @@
 import { GetCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
-import type { AppSyncResolverEvent } from 'aws-lambda';
+import type { AppSyncIdentityCognito, AppSyncResolverEvent } from 'aws-lambda';
 import {
   docClient,
   getCognitoCallerId,
@@ -20,10 +20,24 @@ interface DeliveryRow {
   status: string;
 }
 
+function isOwnerOrCoordinator(
+  deliveryVolunteerId: string,
+  callerId: string,
+  identity: unknown,
+): boolean {
+  if (deliveryVolunteerId === callerId || deliveryVolunteerId.startsWith(`${callerId}#`)) {
+    return true;
+  }
+  const cognito = identity as Partial<AppSyncIdentityCognito> | undefined;
+  const groups = cognito?.groups;
+  return Array.isArray(groups) && groups.includes('coordinator');
+}
+
 /**
  * Handles volunteer status transitions before final drop-off:
  * - markPickedUp: CLAIMED -> PICKED_UP (atomically updates Delivery + Bundle)
  * - redirectDelivery: switches target shelter mid-route when shelter needs change
+ * - cancelClaim: releases a CLAIMED bundle back to AVAILABLE (useful to re-run concurrency tests)
  */
 export const handler = async (
   event: AppSyncResolverEvent<UpdateDeliveryArgs>,
@@ -46,11 +60,11 @@ export const handler = async (
   if (!delivery) {
     return { ok: false, code: 'NOT_FOUND', message: 'Delivery record not found.' };
   }
-  if (delivery.volunteerId !== volunteerId) {
+  if (!isOwnerOrCoordinator(delivery.volunteerId, volunteerId, event.identity)) {
     return {
       ok: false,
       code: 'FORBIDDEN',
-      message: 'Only the volunteer who claimed this bundle can update it.',
+      message: 'Only the volunteer who claimed this bundle (or a coordinator) can update it.',
     };
   }
 
@@ -82,7 +96,7 @@ export const handler = async (
                 ExpressionAttributeValues: {
                   ':claimed': 'CLAIMED',
                   ':pickedUp': 'PICKED_UP',
-                  ':vid': volunteerId,
+                  ':vid': delivery.volunteerId,
                   ':now': now,
                 },
               },
@@ -98,7 +112,7 @@ export const handler = async (
                 ExpressionAttributeValues: {
                   ':claimed': 'CLAIMED',
                   ':pickedUp': 'PICKED_UP',
-                  ':vid': volunteerId,
+                  ':vid': delivery.volunteerId,
                   ':zero': 0,
                   ':one': 1,
                   ':now': now,
@@ -121,7 +135,7 @@ export const handler = async (
       throw err;
     }
 
-    console.log(JSON.stringify({ event: 'BUNDLE_PICKED_UP', deliveryId, bundleId: delivery.bundleId, volunteerId }));
+    console.log(JSON.stringify({ event: 'BUNDLE_PICKED_UP', deliveryId, bundleId: delivery.bundleId, volunteerId: delivery.volunteerId }));
     return {
       ok: true,
       code: 'PICKED_UP',
@@ -129,7 +143,7 @@ export const handler = async (
       bundleId: delivery.bundleId,
       deliveryId,
       shelterId: delivery.shelterId,
-      actorId: volunteerId,
+      actorId: delivery.volunteerId,
       occurredAt: now,
     };
   }
@@ -154,7 +168,7 @@ export const handler = async (
         UpdateExpression: 'SET shelterId = :newShelterId, updatedAt = :now',
         ExpressionAttributeNames: { '#status': 'status' },
         ExpressionAttributeValues: {
-          ':vid': volunteerId,
+          ':vid': delivery.volunteerId,
           ':claimed': 'CLAIMED',
           ':pickedUp': 'PICKED_UP',
           ':newShelterId': newShelterId,
@@ -179,7 +193,75 @@ export const handler = async (
       bundleId: delivery.bundleId,
       deliveryId,
       shelterId: newShelterId,
-      actorId: volunteerId,
+      actorId: delivery.volunteerId,
+      occurredAt: now,
+    };
+  }
+
+  if (fieldName === 'cancelClaim') {
+    if (delivery.status !== 'CLAIMED') {
+      return {
+        ok: false,
+        code: 'INVALID_STATE',
+        message: `Only CLAIMED bundles can be released (current: ${delivery.status}).`,
+      };
+    }
+
+    try {
+      await docClient.send(
+        new TransactWriteCommand({
+          TransactItems: [
+            {
+              Update: {
+                TableName: deliveryTable,
+                Key: { id: deliveryId },
+                ConditionExpression: '#status = :claimed',
+                UpdateExpression: 'SET #status = :cancelled, updatedAt = :now',
+                ExpressionAttributeNames: { '#status': 'status' },
+                ExpressionAttributeValues: {
+                  ':claimed': 'CLAIMED',
+                  ':cancelled': 'CANCELLED',
+                  ':now': now,
+                },
+              },
+            },
+            {
+              Update: {
+                TableName: bundleTable,
+                Key: { id: delivery.bundleId },
+                ConditionExpression: '#status = :claimed',
+                UpdateExpression:
+                  'SET #status = :available, #version = if_not_exists(#version, :zero) + :one, updatedAt = :now REMOVE claimedBy, claimExpiresAt',
+                ExpressionAttributeNames: { '#status': 'status', '#version': 'version' },
+                ExpressionAttributeValues: {
+                  ':claimed': 'CLAIMED',
+                  ':available': 'AVAILABLE',
+                  ':zero': 0,
+                  ':one': 1,
+                  ':now': now,
+                },
+              },
+            },
+          ],
+        }),
+      );
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'TransactionCanceledException') {
+        return {
+          ok: false,
+          code: 'STATE_CONFLICT',
+          message: 'Bundle state changed before release.',
+        };
+      }
+      throw err;
+    }
+
+    return {
+      ok: true,
+      code: 'CLAIM_RELEASED',
+      message: 'Bundle released back to AVAILABLE.',
+      bundleId: delivery.bundleId,
+      deliveryId,
       occurredAt: now,
     };
   }

@@ -12,6 +12,7 @@ import {
 interface ClaimBundleArgs {
   bundleId: string;
   shelterId: string;
+  claimerTag?: string;
 }
 
 const CLAIM_TTL_MINUTES = 30;
@@ -26,10 +27,14 @@ export const handler = async (
 ): Promise<WorkflowResult> => {
   const bundleTable = requireEnv('BUNDLE_TABLE');
   const deliveryTable = requireEnv('DELIVERY_TABLE');
-  const volunteerId = getCognitoCallerId(event.identity);
-  const volunteerLabel = getCognitoCallerLabel(event.identity);
+  const baseCallerId = getCognitoCallerId(event.identity);
+  const baseCallerLabel = getCognitoCallerLabel(event.identity);
 
-  const { bundleId, shelterId } = event.arguments;
+  const { bundleId, shelterId, claimerTag } = event.arguments;
+  const cleanTag = claimerTag?.trim();
+  const volunteerId = cleanTag ? `${baseCallerId}#${cleanTag}` : baseCallerId;
+  const volunteerLabel = cleanTag || baseCallerLabel;
+
   if (!bundleId || !shelterId) {
     return {
       ok: false,
@@ -84,13 +89,17 @@ export const handler = async (
         };
       }
       const bySelf = existing.claimedBy === volunteerId;
+      const winnerLabel = existing.claimedBy?.includes('#')
+        ? existing.claimedBy.split('#').slice(1).join('#')
+        : 'another volunteer';
       return {
         ok: false,
         code: 'ALREADY_CLAIMED',
         message: bySelf
           ? 'You have already claimed this bundle.'
-          : `Already claimed by another volunteer (status: ${existing.status ?? 'CLAIMED'}).`,
+          : `Already claimed by ${winnerLabel} (status: ${existing.status ?? 'CLAIMED'}).`,
         bundleId,
+        actorId: volunteerId,
         occurredAt: now,
       };
     }
@@ -122,6 +131,7 @@ export const handler = async (
       deliveryId,
       shelterId,
       volunteerId,
+      volunteerLabel,
       claimExpiresAt: expiresAt,
     }),
   );
@@ -129,7 +139,7 @@ export const handler = async (
   return {
     ok: true,
     code: 'CLAIMED',
-    message: 'Bundle claimed! Pick up within 30 minutes.',
+    message: `${volunteerLabel} claimed bundle! Pick up within 30 minutes.`,
     bundleId,
     deliveryId,
     shelterId,
