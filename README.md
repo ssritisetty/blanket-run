@@ -64,3 +64,6 @@ flowchart LR
 ## Credits & AI Tools Used
 - **Open-source libraries & templates:** Vite `react-ts` (MIT), AWS Amplify Gen 2 & AWS SDK v3 (Apache-2.0), Leaflet (BSD-2-Clause), `qrcode` (MIT), `jsqr` (Apache-2.0), Open-Meteo weather API (CC BY 4.0).
 - **AI coding tools used:** Claude and Antigravity (Google DeepMind) for architecture, Lambda handlers, React components, and documentation.
+## Team
+- **@ssritisetty** — AWS Amplify Gen 2 Architecture, DynamoDB Concurrency & Deployment
+- **@MukeshVootkuri** — Winter UI Theme, Live Mapping, QR/S3 Flows & Multilingual UX
