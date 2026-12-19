@@ -15,9 +15,8 @@ During winter relief drives, community groups collect donated blankets and jacke
 - **Live Map & Multi-Stop Route Optimization:** Interactive map (`Leaflet`) backed by **Amazon Location Service** (`CalculateRouteCommand`) and a nearest-neighbor multi-stop route planner.
 - **Live AppSync Subscriptions & 30m Claim Expiry:** Every screen updates automatically over WebSockets; an EventBridge-scheduled Lambda (`every 5m`) returns expired 30-minute claims to `AVAILABLE`.
 - **Mid-Route Change + Amazon SNS Alerts:** Lowering a shelter need broadcasts a live in-app alert + **Amazon SNS** SMS/Email notification and suggests the next best shelter; delivery confirmation uses a **DynamoDB Transaction (`TransactWriteCommand`)** so `quantityFulfilled <= quantityNeeded`.
-- **AI Photo Intake (Amazon Bedrock):** Coordinators upload a donation pile photo and Bedrock (`ConverseCommand`) pre-fills item type and count.
-- **Multilingual Voice Requests (Amazon Transcribe):** Shelter staff record requests in **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, or **English (`en-IN`)**, transcribed from S3 into structured shelter needs.
 - **QR Code Pickup & S3 Proof of Delivery:** Each bundle gets a printable QR code (`jsQR` scanner verifies pickup), and volunteers upload delivery proof photos to **Amazon S3** displayed on the Dashboard.
+- **Multilingual Voice Requests (Amazon Transcribe):** Shelter staff record requests in **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, or **English (`en-IN`)**, transcribed from S3 into structured shelter needs.
 - **Telugu & Hindi Volunteer UI + Leaderboard:** Instant language switcher (`English / తెలుగు / हिन्दी`) and live volunteer leaderboard.
 
 ## Architecture
@@ -30,7 +29,6 @@ flowchart LR
   AS -->|claimBundle / markPickedUp / confirmDelivery| L1["Workflow Lambdas (Conditional & TransactWrite)"]
   L1 --> DDB
   AS -->|calculateDeliveryRoute| LOC["Amazon Location Service"]
-  AS -->|analyzeBundlePhoto| BR["Amazon Bedrock"]
   AS -->|transcribeShelterVoice| TR["Amazon Transcribe"]
   AS -->|subscribeAlerts / notifyMidRouteChange| SNS["Amazon SNS (SMS / Email)"]
   U2 -->|Proof & Voice Media| S3[("Amazon S3 (Amplify Storage)")]

@@ -25,19 +25,6 @@ interface SpeechRecognitionLike {
 
 type SpeechRecognitionResultEventEvent = SpeechRecognitionResultEventLike;
 
-async function fileToCompressedBase64(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const maxWidth = 640;
-  const scale = Math.min(1, maxWidth / bitmap.width);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas unavailable');
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.78);
-}
-
 export default function Coordinator({ data }: CoordinatorProps) {
   const { points, bundles, shelters, needs, deliveries, refresh } = data;
   const [error, setError] = useState('');
@@ -45,11 +32,9 @@ export default function Coordinator({ data }: CoordinatorProps) {
   const [needDrafts, setNeedDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Controlled bundle form state so Amazon Bedrock AI photo intake can pre-fill it
   const [bundleItemType, setBundleItemType] = useState<ItemType>('BLANKET');
   const [bundleSize, setBundleSize] = useState('');
   const [bundleQuantity, setBundleQuantity] = useState('');
-  const [aiNote, setAiNote] = useState('');
 
   // Controlled shelter need form state so Amazon Transcribe voice intake can pre-fill it
   const [needItemType, setNeedItemType] = useState<ItemType>('BLANKET');
@@ -109,7 +94,6 @@ export default function Coordinator({ data }: CoordinatorProps) {
     if (ok) {
       setBundleSize('');
       setBundleQuantity('');
-      setAiNote('');
       setNotice('Bundle added to live stock with QR code.');
     }
   }
@@ -150,35 +134,6 @@ export default function Coordinator({ data }: CoordinatorProps) {
       setNeedQuantity('');
       setVoiceStatus('');
       setNotice('Shelter need published.');
-    }
-  }
-
-  async function handlePhotoEstimate(file: File | undefined) {
-    if (!file) return;
-    setError('');
-    setAiNote('Analyzing donation pile photo with Amazon Bedrock…');
-    try {
-      const dataUrl = await fileToCompressedBase64(file);
-      const res = await client.mutations.analyzeBundlePhoto({
-        imageBase64: dataUrl,
-        mimeType: 'image/jpeg',
-      });
-      if (res.errors?.length) {
-        setError(res.errors.map((e) => e.message).join(', '));
-        setAiNote('');
-        return;
-      }
-      if (res.data) {
-        setBundleItemType(res.data.itemType === 'JACKET' ? 'JACKET' : 'BLANKET');
-        setBundleQuantity(String(res.data.estimatedQuantity));
-        if (res.data.sizeSuggestion) setBundleSize(res.data.sizeSuggestion);
-        setAiNote(
-          `${res.data.usedBedrock ? 'Amazon Bedrock estimate:' : 'Fallback:'} ${res.data.confidenceNote}`,
-        );
-      }
-    } catch (err) {
-      setAiNote('');
-      setError(err instanceof Error ? err.message : 'Photo analysis failed');
     }
   }
 
@@ -422,19 +377,7 @@ export default function Coordinator({ data }: CoordinatorProps) {
         </section>
 
         <section className="card">
-          <h2>Bundles (AI Photo Intake + QR)</h2>
-          <div className="ai-panel">
-            <strong style={{ fontSize: '0.88rem' }}>
-              Photo intake with Amazon Bedrock
-            </strong>
-            <input
-              type="file"
-              accept="image/*"
-              aria-label="Upload donation pile photo for AI count"
-              onChange={(e) => void handlePhotoEstimate(e.target.files?.[0])}
-            />
-            {aiNote && <div className="muted">{aiNote}</div>}
-          </div>
+          <h2>Bundles (Live Stock + Printable QR)</h2>
 
           <form onSubmit={addBundle}>
             <select name="collectionPointId" required defaultValue="">

@@ -8,7 +8,13 @@ import { defineStorage } from '@aws-amplify/backend';
 export const storage = defineStorage({
   name: 'blanketRunMedia',
   access: (allow) => ({
-    'proof-photos/*': [allow.authenticated.to(['read', 'write'])],
-    'voice-requests/*': [allow.authenticated.to(['read', 'write'])],
+    'proof-photos/*': [
+      allow.authenticated.to(['read', 'write']),
+      allow.groups(['coordinator', 'volunteer']).to(['read', 'write']),
+    ],
+    'voice-requests/*': [
+      allow.authenticated.to(['read', 'write']),
+      allow.groups(['coordinator', 'volunteer']).to(['read', 'write']),
+    ],
   }),
 });
