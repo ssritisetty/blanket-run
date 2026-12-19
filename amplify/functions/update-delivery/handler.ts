@@ -3,6 +3,7 @@ import type { AppSyncIdentityCognito, AppSyncResolverEvent } from 'aws-lambda';
 import {
   docClient,
   getCognitoCallerId,
+  getFieldName,
   requireEnv,
   type WorkflowResult,
 } from '../_shared/dynamo';
@@ -45,7 +46,7 @@ export const handler = async (
   const bundleTable = requireEnv('BUNDLE_TABLE');
   const deliveryTable = requireEnv('DELIVERY_TABLE');
   const volunteerId = getCognitoCallerId(event.identity);
-  const fieldName = event.info.fieldName;
+  const fieldName = getFieldName(event);
   const { deliveryId, newShelterId } = event.arguments;
 
   if (!deliveryId) {

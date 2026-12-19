@@ -1,6 +1,6 @@
 import { PublishCommand, SNSClient, SubscribeCommand } from '@aws-sdk/client-sns';
 import type { AppSyncResolverEvent } from 'aws-lambda';
-import { getCognitoCallerId, requireEnv, type WorkflowResult } from '../_shared/dynamo';
+import { getCognitoCallerId, getFieldName, requireEnv, type WorkflowResult } from '../_shared/dynamo';
 
 interface SubscribeArgs {
   channel: string;
@@ -25,7 +25,7 @@ export const handler = async (
 ): Promise<WorkflowResult> => {
   const topicArn = requireEnv('SNS_TOPIC_ARN');
   const callerId = getCognitoCallerId(event.identity);
-  const fieldName = event.info.fieldName;
+  const fieldName = getFieldName(event);
   const now = new Date().toISOString();
 
   if (fieldName === 'subscribeAlerts') {

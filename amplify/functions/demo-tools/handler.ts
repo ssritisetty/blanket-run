@@ -9,7 +9,7 @@ import {
 import { PublishCommand, SNSClient } from '@aws-sdk/client-sns';
 import { DeleteCommand, GetCommand, PutCommand, ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import type { AppSyncResolverEvent } from 'aws-lambda';
-import { docClient, getCognitoCallerId, requireEnv, type WorkflowResult } from '../_shared/dynamo';
+import { docClient, getCognitoCallerId, getFieldName, requireEnv, type WorkflowResult } from '../_shared/dynamo';
 
 interface BootstrapArgs {
   reset?: boolean;
@@ -213,7 +213,7 @@ async function seedHyderabadData(tables: {
 export const handler = async (
   event: AppSyncResolverEvent<BootstrapArgs | SimulateMidRouteArgs>,
 ): Promise<WorkflowResult> => {
-  const fieldName = event.info.fieldName;
+  const fieldName = getFieldName(event);
   const now = new Date().toISOString();
 
   if (fieldName === 'bootstrapDemo') {

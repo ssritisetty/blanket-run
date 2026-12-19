@@ -26,6 +26,12 @@ export function requireEnv(name: string): string {
   return value;
 }
 
+export function getFieldName(event: unknown): string {
+  if (!event || typeof event !== 'object') return '';
+  const e = event as { fieldName?: string; info?: { fieldName?: string } };
+  return e.fieldName ?? e.info?.fieldName ?? '';
+}
+
 export function getCognitoCallerId(identity: unknown): string {
   if (!identity || typeof identity !== 'object') {
     throw new Error('Unauthorized: missing caller identity');
